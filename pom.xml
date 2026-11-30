@@ -135,6 +135,12 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <!-- kafka-clients 3.9.2 brings at.yawk.lz4:lz4-java 1.10.1; pin to 1.14.1 for CVE remediation. -->
+      <dependency>
+        <groupId>at.yawk.lz4</groupId>
+        <artifactId>lz4-java</artifactId>
+        <version>1.14.1</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
