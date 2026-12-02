@@ -87,7 +87,7 @@
     <avro.version>1.11.5</avro.version>
     <main.basedir>${project.basedir}</main.basedir>
     <logback.version>1.0.9</logback.version>
-    <slf4j.version>1.7.25</slf4j.version>
+    <slf4j.version>2.0.20</slf4j.version>
     <jackson.version>2.23.0</jackson.version>
     <guava.version>33.8.0-jre</guava.version>
   </properties>
