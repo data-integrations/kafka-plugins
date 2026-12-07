@@ -62,7 +62,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <cdap.version>6.11.7-SNAPSHOT</cdap.version>
     <cdap.plugin.version>2.11.0</cdap.plugin.version>
-    <spark3.version>3.3.2</spark3.version>
+    <spark3.version>3.5.8</spark3.version>
     <widgets.dir>widgets</widgets.dir>
     <docs.dir>docs</docs.dir>
     <kafka.version>3.9.2</kafka.version>
