@@ -93,6 +93,10 @@ public class KafkaOutputFormat extends OutputFormat<Text, Text> {
   }
 
   private KafkaProducer<String, String> initializeProducer(Configuration configuration) {
+    return new KafkaProducer<>(buildProducerProperties(configuration));
+  }
+
+  static Properties buildProducerProperties(Configuration configuration) {
     Properties props = new Properties();
     // Configure the properties for kafka.
     props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
@@ -111,7 +115,6 @@ public class KafkaOutputFormat extends OutputFormat<Text, Text> {
 
     if (configuration.get("async") != null && configuration.get("async").equalsIgnoreCase("true")) {
       props.put("producer.type", "async");
-      props.put(ProducerConfig.ACKS_CONFIG, "1");
     } else {
       props.put("producer.type", "sync");
     }
@@ -129,9 +132,17 @@ public class KafkaOutputFormat extends OutputFormat<Text, Text> {
       props.put(KafkaHelpers.SASL_JAAS_CONFIG, configuration.get(KafkaHelpers.SASL_JAAS_CONFIG));
     }
 
+    // Kafka clients 3.x defaults acks to "all" (KIP-679) even when enable.idempotence=false.
+    // Preserve the 2.x default of acks=1 when idempotence is disabled and the user did not set acks.
+    String idempotence = props.getProperty(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG);
+    if (!props.containsKey(ProducerConfig.ACKS_CONFIG)
+        && idempotence != null && "false".equalsIgnoreCase(idempotence.trim())) {
+      props.put(ProducerConfig.ACKS_CONFIG, "1");
+    }
+
     // Set linger.ms property to a default value if not specified by user.
     props.putIfAbsent(ProducerConfig.LINGER_MS_CONFIG, DEFAULT_LINGER_MS_CONFIG);
-    return new KafkaProducer<>(props);
+    return props;
   }
 }
 

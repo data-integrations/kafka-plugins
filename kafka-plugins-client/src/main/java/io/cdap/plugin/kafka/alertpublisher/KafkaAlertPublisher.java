@@ -71,9 +71,13 @@ public class KafkaAlertPublisher extends AlertPublisher {
     super.initialize(context);
     config.validate(context.getFailureCollector());
     context.getFailureCollector().getOrThrowException();
+    this.producer = new KafkaProducer<>(buildProducerProperties(context.getStageName()));
+  }
+
+  Properties buildProducerProperties(String clientId) {
     Properties props = new Properties();
     // Add client id property with stage name as value.
-    props.put(ProducerConfig.CLIENT_ID_CONFIG, context.getStageName());
+    props.put(ProducerConfig.CLIENT_ID_CONFIG, clientId);
     props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, config.brokers);
     props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, "org.apache.kafka.common.serialization.StringSerializer");
     props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, "org.apache.kafka.common.serialization.StringSerializer");
@@ -87,7 +91,15 @@ public class KafkaAlertPublisher extends AlertPublisher {
       props.put(producerProperty.getKey(), producerProperty.getValue());
     }
 
-    this.producer = new KafkaProducer<>(props);
+    // Kafka clients 3.x defaults acks to "all" (KIP-679) even when enable.idempotence=false.
+    // Preserve the 2.x default of acks=1 when idempotence is disabled and the user did not set acks.
+    String idempotence = props.getProperty(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG);
+    if (!props.containsKey(ProducerConfig.ACKS_CONFIG)
+        && idempotence != null && "false".equalsIgnoreCase(idempotence.trim())) {
+      props.put(ProducerConfig.ACKS_CONFIG, "1");
+    }
+
+    return props;
   }
 
   @Override
