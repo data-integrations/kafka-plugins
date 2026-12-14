@@ -19,6 +19,7 @@ package io.cdap.plugin.kafka.common;
 import com.google.common.base.Strings;
 import io.cdap.cdap.etl.api.FailureCollector;
 import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 import javax.annotation.Nullable;
 
 /**
@@ -145,6 +147,21 @@ public final class KafkaHelpers {
       String emptyField = Strings.isNullOrEmpty(principal) ? PRINCIPAL : KEYTAB;
       String message = "Field " + emptyField + " must be specified.";
       collector.addFailure(message, null).withConfigProperty(emptyField);
+    }
+  }
+
+  /**
+   * Preserves the Kafka 2.x default of {@code acks=1} when idempotence is explicitly disabled
+   * and the user did not specify {@code acks}. Kafka clients 3.x (KIP-679) otherwise default
+   * {@code acks} to {@code all} even when {@code enable.idempotence=false}.
+   *
+   * @param props Kafka producer properties to update in place
+   */
+  public static void applyDefaultAcksIfNonIdempotent(Properties props) {
+    String idempotence = props.getProperty(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG);
+    if (props.getProperty(ProducerConfig.ACKS_CONFIG) == null
+        && idempotence != null && "false".equalsIgnoreCase(idempotence.trim())) {
+      props.put(ProducerConfig.ACKS_CONFIG, "1");
     }
   }
 }
