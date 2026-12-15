@@ -71,9 +71,12 @@ public class KafkaAlertPublisher extends AlertPublisher {
     super.initialize(context);
     config.validate(context.getFailureCollector());
     context.getFailureCollector().getOrThrowException();
+    this.producer = new KafkaProducer<>(buildProducerProperties(context.getStageName()));
+  }
+
+  Properties buildProducerProperties(String clientId) {
     Properties props = new Properties();
-    // Add client id property with stage name as value.
-    props.put(ProducerConfig.CLIENT_ID_CONFIG, context.getStageName());
+    props.put(ProducerConfig.CLIENT_ID_CONFIG, clientId);
     props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, config.brokers);
     props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, "org.apache.kafka.common.serialization.StringSerializer");
     props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, "org.apache.kafka.common.serialization.StringSerializer");
@@ -87,7 +90,9 @@ public class KafkaAlertPublisher extends AlertPublisher {
       props.put(producerProperty.getKey(), producerProperty.getValue());
     }
 
-    this.producer = new KafkaProducer<>(props);
+    KafkaHelpers.applyDefaultAcksIfNonIdempotent(props);
+
+    return props;
   }
 
   @Override
